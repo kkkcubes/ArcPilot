@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: arcpilot-backend
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/arcpilot
+    username: postgres
+    password: Postgress
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+server:
+  port: 8080
+
+debug: false
+
+logging:
+  level:
+    org.springframework: INFO
+
+groq:
+  api:
+    key: ${GROQ_API_KEY:}
+
+circle:
+  api:
+    key: ${CIRCLE_API_KEY:}
+
+  base:
+    url: https://api.circle.com

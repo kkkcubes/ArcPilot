@@ -1,0 +1,5 @@
+export const PAYMENT_ACTIONS = {
+  PAY: "PAY",
+  DELAY: "DELAY",
+  SCHEDULE: "SCHEDULE",
+};
