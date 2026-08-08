@@ -3,9 +3,9 @@ spring:
     name: arcpilot-backend
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/arcpilot
-    username: postgres
-    password: Postgress
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/arcpilot}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -17,7 +17,7 @@ spring:
         format_sql: true
 
 server:
-  port: 8080
+  port: ${PORT:8080}
 
 debug: false
 
@@ -32,6 +32,11 @@ groq:
 circle:
   api:
     key: ${CIRCLE_API_KEY:}
-
   base:
     url: https://api.circle.com
+
+appkit:
+  base-url: ${APPKIT_BASE_URL:http://localhost:4000}
+
+cors:
+  allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}

@@ -1,6 +1,7 @@
 package com.arcpilot.arcpilot_backend.service.wallet;
 
 import com.arcpilot.arcpilot_backend.dto.WalletBalanceResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -10,9 +11,11 @@ public class AppKitBalanceProvider implements BalanceProvider {
 
     private final RestClient restClient;
 
-    public AppKitBalanceProvider() {
+    public AppKitBalanceProvider(
+            @Value("${appkit.base-url:http://localhost:4000}") String appKitBaseUrl) {
+
         this.restClient = RestClient.builder()
-                .baseUrl("http://localhost:4000")
+                .baseUrl(appKitBaseUrl)
                 .build();
     }
 
