@@ -138,6 +138,6 @@ console.log("===================================");
 
 console.log("POST /estimate-send route registered");
 
-app.listen(PORT, () => {
+app.listen(PORT, "0.0.0.0", () => {
   console.log(`AppKit Service running on port ${PORT}`);
 });

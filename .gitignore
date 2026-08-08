@@ -118,3 +118,6 @@ Desktop.ini
 
 **/.env
 **/.env.*
+
+# Arc AppKit Service secrets
+arc-appkit-service/arc-appkit-service.env
