@@ -1,3 +1,4 @@
+
 package com.arcpilot.arcpilot_backend.config;
 
 import com.arcpilot.arcpilot_backend.security.JwtAuthenticationFilter;
@@ -36,6 +37,7 @@ public class SecurityConfig {
 
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+
                 .csrf(AbstractHttpConfigurer::disable)
 
                 .formLogin(AbstractHttpConfigurer::disable)
@@ -49,7 +51,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/api/auth/**",
-                                "/api/groq/test"
+                                "/api/groq/test",
+                                "/api/markets/**"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
