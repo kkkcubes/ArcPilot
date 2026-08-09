@@ -14,7 +14,7 @@ function RecentPayments() {
         const data = await billsService.getAll();
 
         const paidBills = data
-          .filter((bill) => bill.status === "Paid")
+  .filter((bill) => bill.status === "PAID")
           .sort(
             (a, b) =>
               new Date(b.dueDate) - new Date(a.dueDate)

@@ -14,7 +14,7 @@ function UpcomingBills() {
         const data = await billsService.getAll();
 
         const pendingBills = data
-          .filter((bill) => bill.status === "Pending")
+  .filter((bill) => bill.status === "PENDING")
           .sort(
             (a, b) =>
               new Date(a.dueDate) - new Date(b.dueDate)
