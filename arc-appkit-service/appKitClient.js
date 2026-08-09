@@ -5,6 +5,11 @@ import { ArcTestnet } from "@circle-fin/app-kit/chains";
 let adapter;
 let kit;
 
+let cachedBalance = null;
+let cachedBalanceTimestamp = 0;
+
+const BALANCE_CACHE_TTL = 10_000;
+
 export async function initializeAppKit() {
   adapter = createViemAdapterFromPrivateKey({
     privateKey: process.env.PRIVATE_KEY,
@@ -19,44 +24,15 @@ export async function initializeAppKit() {
   console.log("=============================");
 
   console.log("========== Adapter Methods ==========");
-  console.log(Object.getOwnPropertyNames(Object.getPrototypeOf(adapter)));
+  console.log(
+    Object.getOwnPropertyNames(
+      Object.getPrototypeOf(adapter)
+    )
+  );
   console.log("====================================");
 
   // Print the wallet address that AppKit is using
   const address = await adapter.getAddress(ArcTestnet);
-
-  // Read the USDC balance directly from the blockchain
-  const publicClient = await adapter.getPublicClient(ArcTestnet);
-
-  const balance = await publicClient.readContract({
-    address: ArcTestnet.usdcAddress,
-    abi: [
-      {
-        type: "function",
-        name: "balanceOf",
-        stateMutability: "view",
-        inputs: [
-          {
-            name: "account",
-            type: "address",
-          },
-        ],
-        outputs: [
-          {
-            type: "uint256",
-          },
-        ],
-      },
-    ],
-    functionName: "balanceOf",
-    args: [address],
-  });
-
-  console.log("========== RAW USDC BALANCE ==========");
-  console.log(balance.toString());
-  console.log("======================================");
-
-  console.log("USDC Contract:", ArcTestnet.usdcAddress);
 
   console.log("================================");
   console.log("Adapter Wallet:", address);
@@ -84,6 +60,16 @@ export function getAdapter() {
 }
 
 export async function getUsdcBalance() {
+  const now = Date.now();
+
+  if (
+    cachedBalance !== null &&
+    now - cachedBalanceTimestamp < BALANCE_CACHE_TTL
+  ) {
+    console.log("Returning cached USDC balance");
+    return cachedBalance;
+  }
+
   const address = await adapter.getAddress(ArcTestnet);
 
   const publicClient = await adapter.getPublicClient(ArcTestnet);
@@ -112,9 +98,16 @@ export async function getUsdcBalance() {
     args: [address],
   });
 
-  return {
+  const result = {
     address,
     balance: Number(balance) / 1e6,
     symbol: "USDC",
   };
+
+  cachedBalance = result;
+  cachedBalanceTimestamp = now;
+
+  console.log("Fetched fresh USDC balance:", result.balance);
+
+  return result;
 }
