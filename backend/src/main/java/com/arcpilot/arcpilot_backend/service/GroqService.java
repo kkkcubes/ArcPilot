@@ -5,6 +5,7 @@ import com.arcpilot.arcpilot_backend.dto.groq.GroqRequest;
 import com.arcpilot.arcpilot_backend.dto.groq.GroqResponse;
 import com.arcpilot.arcpilot_backend.dto.groq.Message;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -36,20 +37,17 @@ public class GroqService {
 
     /**
      * Intent classification response.
-     * Currently uses the same Groq model as chat().
-     * Keeping a separate method makes the code easier to extend later.
      */
     public String detectIntent(String prompt) {
         return executePrompt(prompt);
     }
 
     /**
- * AI bill analysis response.
- * Uses the same Groq model but keeps the responsibility separate.
- */
-public String analyzeBills(String prompt) {
-    return executePrompt(prompt);
-}
+     * AI bill analysis response.
+     */
+    public String analyzeBills(String prompt) {
+        return executePrompt(prompt);
+    }
 
     /**
      * Shared Groq API call.
@@ -66,24 +64,89 @@ public String analyzeBills(String prompt) {
                 )
         );
 
-        GroqResponse response = restClient.post()
-                .uri("/openai/v1/chat/completions")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + groqConfig.getApiKey())
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(request)
-                .retrieve()
-                .body(GroqResponse.class);
+        try {
 
-        if (response == null
-                || response.getChoices() == null
-                || response.getChoices().isEmpty()) {
+            GroqResponse response = restClient.post()
+                    .uri("/openai/v1/chat/completions")
+                    .header(
+                            HttpHeaders.AUTHORIZATION,
+                            "Bearer " + groqConfig.getApiKey()
+                    )
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(request)
+                    .retrieve()
+                    .body(GroqResponse.class);
 
-            return "No response from Groq";
+            if (response == null
+                    || response.getChoices() == null
+                    || response.getChoices().isEmpty()
+                    || response.getChoices().get(0).getMessage() == null) {
+
+                throw new RuntimeException(
+                        "Groq returned an empty response."
+                );
+            }
+
+            String content =
+                    response.getChoices()
+                            .get(0)
+                            .getMessage()
+                            .getContent();
+
+            if (content == null || content.isBlank()) {
+                throw new RuntimeException(
+                        "Groq returned empty content."
+                );
+            }
+
+            return content;
+
+        } catch (org.springframework.web.client.HttpClientErrorException.TooManyRequests e) {
+
+            String retryAfter =
+                    e.getResponseHeaders() != null
+                            ? e.getResponseHeaders().getFirst("retry-after")
+                            : null;
+
+            System.err.println("========== GROQ RATE LIMIT ==========");
+            System.err.println("HTTP Status: 429");
+            System.err.println("Retry-After: " + retryAfter);
+            System.err.println("Response: " + e.getResponseBodyAsString());
+            System.err.println("=====================================");
+
+            if (retryAfter != null) {
+                throw new RuntimeException(
+                        "Groq API rate limit reached. Please try again after "
+                                + retryAfter + " seconds."
+                );
+            }
+
+            throw new RuntimeException(
+                    "Groq API rate limit reached. Please try again later."
+            );
+
+        } catch (org.springframework.web.client.HttpClientErrorException e) {
+
+            System.err.println("========== GROQ CLIENT ERROR ==========");
+            System.err.println("HTTP Status: " + e.getStatusCode());
+            System.err.println("Response: " + e.getResponseBodyAsString());
+            System.err.println("=======================================");
+
+            throw new RuntimeException(
+                    "Groq API request failed: "
+                            + e.getStatusCode()
+            );
+
+        } catch (org.springframework.web.client.HttpServerErrorException e) {
+
+            System.err.println("========== GROQ SERVER ERROR ==========");
+            System.err.println("HTTP Status: " + e.getStatusCode());
+            System.err.println("Response: " + e.getResponseBodyAsString());
+            System.err.println("=======================================");
+
+            throw new RuntimeException(
+                    "Groq API server error. Please try again later."
+            );
         }
-
-        return response.getChoices()
-                .get(0)
-                .getMessage()
-                .getContent();
     }
 }
